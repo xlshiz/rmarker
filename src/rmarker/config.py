@@ -16,7 +16,7 @@ import tomllib
 class PreprocessingConfig:
     denoise: bool = False
     deskew: bool = True
-    auto_orient: bool = True
+    auto_orient: bool = False
     clahe_clip_limit: float = 2.0
     clahe_tile_grid: tuple[int, int] = (8, 8)
 
