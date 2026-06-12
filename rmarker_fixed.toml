@@ -1,0 +1,34 @@
+[preprocessing]
+deskew = true
+auto_orient = true
+clahe_clip_limit = 2.0
+clahe_tile_grid = [8, 8]
+
+[colors.green]
+label = "绿色标注"
+# 调整：在日光灯下绿色荧光笔偏蓝绿，H范围扩大到70-100
+# 降低S阈值从50到25，因为照片整体饱和度偏低
+hsv_lower = [70, 25, 80]
+hsv_upper = [100, 200, 240]
+markdown_style = "code"
+priority = 1
+
+[detection]
+merge_horizontal_gap = 10
+merge_vertical_gap = 5
+min_area_ratio = 0.0001
+
+[ocr]
+lang = "ch"
+use_angle_cls = true
+det_db_thresh = 0.3
+det_db_box_thresh = 0.5
+
+[export]
+page_separator = "---"
+include_page_numbers = true
+page_number_format = "**[p.{page}]**"
+
+[advanced]
+save_intermediate = false
+progress_bar = true
