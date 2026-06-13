@@ -12,8 +12,7 @@ class HighlightedLine:
 
     text: str
     page_index: int
-    color: str
-    y_position: int  # vertical pixel coordinate on page
+    y_position: int
     confidence: float = 1.0
 
 
@@ -36,6 +35,5 @@ def sort_by_position(lines: list[HighlightedLine]) -> list[HighlightedLine]:
 
 def clean_text(text: str) -> str:
     """Basic text cleanup: collapse whitespace, remove edge artifacts."""
-    # Collapse all whitespace to single spaces
     cleaned = re.sub(r"\s+", " ", text).strip()
     return cleaned

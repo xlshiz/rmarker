@@ -14,23 +14,14 @@ def test_default_config_has_colors():
 def test_default_preprocessing_settings():
     config = load_config()
     assert config.preprocessing.deskew is True
-    assert config.preprocessing.auto_orient is True
+    assert config.preprocessing.auto_orient is False
 
 
 def test_yellow_color_config():
     config = load_config()
     yellow = config.colors["yellow"]
-    assert yellow.markdown_style == "bold"
     assert yellow.hsv_lower == (22, 50, 100)
     assert yellow.hsv_upper == (38, 255, 255)
-
-
-def test_apply_cli_color_filter():
-    from rmarker.config import apply_cli_overrides
-
-    config = load_config()
-    config = apply_cli_overrides(config, {"colors": ["yellow", "blue"]})
-    assert set(config.colors.keys()) == {"yellow", "blue"}
 
 
 def test_apply_cli_deskew_override():

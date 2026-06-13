@@ -23,11 +23,8 @@ class PreprocessingConfig:
 
 @dataclass
 class ColorConfig:
-    label: str = ""
     hsv_lower: tuple[int, int, int] = (0, 0, 0)
     hsv_upper: tuple[int, int, int] = (255, 255, 255)
-    markdown_style: str = "bold"
-    priority: int = 1
 
 
 @dataclass
@@ -70,44 +67,17 @@ class AppConfig:
 
 
 DEFAULT_COLORS: dict[str, ColorConfig] = {
-    "yellow": ColorConfig(
-        label="黄色标注",
-        hsv_lower=(22, 50, 100),
-        hsv_upper=(38, 255, 255),
-        markdown_style="bold",
-        priority=1,
-    ),
-    "pink": ColorConfig(
-        label="粉色标注",
-        hsv_lower=(150, 30, 100),
-        hsv_upper=(175, 255, 255),
-        markdown_style="italic",
-        priority=2,
-    ),
-    "green": ColorConfig(
-        label="绿色标注（荧光黄绿）",
-        hsv_lower=(35, 30, 80),
-        hsv_upper=(85, 255, 255),
-        markdown_style="code",
-        priority=3,
-    ),
-    "blue": ColorConfig(
-        label="蓝色标注",
-        hsv_lower=(100, 40, 80),
-        hsv_upper=(130, 255, 255),
-        markdown_style="quote",
-        priority=4,
-    ),
+    "yellow": ColorConfig(hsv_lower=(22, 50, 100), hsv_upper=(38, 255, 255)),
+    "pink": ColorConfig(hsv_lower=(150, 30, 100), hsv_upper=(175, 255, 255)),
+    "green": ColorConfig(hsv_lower=(35, 30, 80), hsv_upper=(85, 255, 255)),
+    "blue": ColorConfig(hsv_lower=(100, 40, 80), hsv_upper=(130, 255, 255)),
 }
 
 
 def _parse_color_section(data: dict[str, Any]) -> ColorConfig:
     return ColorConfig(
-        label=data.get("label", ""),
         hsv_lower=tuple(data["hsv_lower"]),
         hsv_upper=tuple(data["hsv_upper"]),
-        markdown_style=data.get("markdown_style", "bold"),
-        priority=data.get("priority", 1),
     )
 
 
@@ -182,10 +152,6 @@ def load_config(config_path: Path | None = None) -> AppConfig:
 
 def apply_cli_overrides(config: AppConfig, overrides: dict[str, Any]) -> AppConfig:
     """Apply CLI-specified overrides to the config in-place."""
-    if "colors" in overrides and overrides["colors"]:
-        enabled = set(overrides["colors"])
-        config.colors = {k: v for k, v in config.colors.items() if k in enabled}
-
     if "deskew" in overrides and overrides["deskew"] is not None:
         config.preprocessing.deskew = overrides["deskew"]
 

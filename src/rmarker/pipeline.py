@@ -73,36 +73,26 @@ def process_images(
         if image is None:
             continue
 
-        # Keep a pre-processing copy for color fidelity (updated after orient)
         raw_for_color = image.copy()
 
-        # --- Stage 1: Denoise (optional) ---
         if config.preprocessing.denoise:
             image = denoise(image)
 
-        # --- Stage 2: Auto orientation ---
         if config.preprocessing.auto_orient:
             image = auto_orient(image)
-            # Update colour-reference copy so its geometry matches the
-            # OCR image — otherwise OCR bounding boxes point at the wrong area.
             raw_for_color = image.copy()
 
-        # --- Stage 3: Perspective correction ---
         if config.preprocessing.deskew:
             deskewed = deskew(image)
             if deskewed is not None:
                 image = deskewed
 
-        # --- Stage 4: Contrast enhancement (for OCR only) ---
-        # CLAHE improves text/background contrast for better OCR accuracy,
-        # but it distorts color information needed for highlight detection.
         enhanced = enhance_color(
             image,
             clip_limit=config.preprocessing.clahe_clip_limit,
             tile_grid=config.preprocessing.clahe_tile_grid,
         )
 
-        # --- Stage 5: Highlight detection (on UN-enhanced image for color fidelity) ---
         regions = detect_highlights(
             raw_for_color,
             config.colors,
@@ -115,7 +105,6 @@ def process_images(
             gc.collect()
             continue
 
-        # --- Stage 6: Merge nearby regions ---
         regions = merge_regions(
             regions,
             h_gap=config.detection.merge_horizontal_gap,
@@ -126,26 +115,23 @@ def process_images(
             f"  [dim]→ {img_path.name}: 检测到 {len(regions)} 个标注区域[/dim]"
         )
 
-        # --- Stage 7: Save preview ---
         if preview_dir:
             preview = draw_highlight_regions(raw_for_color, regions)
             preview_path = preview_dir / f"preview_{img_path.stem}.jpg"
             cv2.imwrite(str(preview_path), preview)
             del preview
 
-        # --- Stage 8: OCR (full-page on enhanced image, spatial filter by detected regions) ---
         if ocr is None:
             ocr = OcrEngine(config.ocr)
 
-        page_results = ocr.recognize_full_page(enhanced, raw_for_color, config.colors)
-        for color_name, text, y_pos in page_results:
+        page_results = ocr.recognize_full_page(enhanced)
+        for text, y_pos in page_results:
             cleaned = clean_text(text)
             if cleaned:
                 all_lines.append(
                     HighlightedLine(
                         text=cleaned,
                         page_index=page_idx,
-                        color=color_name,
                         y_position=y_pos,
                     )
                 )
@@ -157,11 +143,9 @@ def process_images(
         console.print("[yellow]⚠[/yellow] 未识别到任何标注文字")
         return
 
-    # --- Stage 9: Post-processing ---
     all_lines = deduplicate_lines(all_lines)
     all_lines = sort_by_position(all_lines)
 
-    # --- Stage 10: Export ---
     export_to_markdown(all_lines, config, source_files, output_path)
     console.print(
         f"[green]✓[/green] 共提取 {len(all_lines)} 条标注，已保存到: {output_path}"

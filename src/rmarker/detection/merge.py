@@ -35,21 +35,18 @@ def _should_merge(
 ) -> bool:
     """Return True if two boxes are close enough to be merged."""
     if _iou(a, b) > 0:
-        return True  # Overlapping
+        return True
 
     x1, y1, w1, h1 = a
     x2, y2, w2, h2 = b
 
-    # Vertically on the same line?
     vertical_overlap = (
         abs(y1 - y2) < v_gap
         or (y1 <= y2 <= y1 + h1 + v_gap)
         or (y2 <= y1 <= y2 + h2 + v_gap)
     )
 
-    # Horizontal gap between boxes
     h_dist = max(0, max(x1, x2) - min(x1 + w1, x2 + w2))
-    # Vertical gap
     v_dist = max(0, max(y1, y2) - min(y1 + h1, y2 + h2))
 
     return vertical_overlap and h_dist < h_gap and v_dist < v_gap * 3
@@ -65,59 +62,47 @@ def _union_box(boxes: list[Box]) -> Box:
 
 
 def merge_regions(
-    regions: list[tuple[str, int, int, int, int]],
+    regions: list[tuple[int, int, int, int]],
     h_gap: int = 10,
     v_gap: int = 5,
-) -> list[tuple[str, int, int, int, int]]:
-    """Merge nearby/overlapping highlight regions, grouped by color.
+) -> list[tuple[int, int, int, int]]:
+    """Merge nearby/overlapping highlight regions.
 
-    Uses union-find to cluster boxes of the same color that are spatially
-    adjacent, then outputs one bounding box per cluster.
+    Uses union-find to cluster boxes that are spatially adjacent,
+    then outputs one bounding box per cluster.
 
     Args:
-        regions: List of (color, x, y, w, h) tuples.
+        regions: List of (x, y, w, h) tuples.
         h_gap: Maximum horizontal gap in pixels for merging.
         v_gap: Maximum vertical gap in pixels for merging.
 
     Returns:
-        Merged list of (color, x, y, w, h) region tuples.
+        Merged list of (x, y, w, h) region tuples.
     """
-    # Group by color
-    by_color: dict[str, list[Box]] = {}
-    for color, x, y, w, h in regions:
-        by_color.setdefault(color, []).append((x, y, w, h))
+    if not regions:
+        return []
 
-    merged: list[tuple[str, int, int, int, int]] = []
+    n = len(regions)
+    parent = list(range(n))
 
-    for color, boxes in by_color.items():
-        if not boxes:
-            continue
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
 
-        n = len(boxes)
-        parent = list(range(n))
+    def union(i: int, j: int) -> None:
+        ri, rj = find(i), find(j)
+        if ri != rj:
+            parent[rj] = ri
 
-        def find(i: int) -> int:
-            while parent[i] != i:
-                parent[i] = parent[parent[i]]
-                i = parent[i]
-            return i
+    for i in range(n):
+        for j in range(i + 1, n):
+            if _should_merge(regions[i], regions[j], h_gap, v_gap):
+                union(i, j)
 
-        def union(i: int, j: int) -> None:
-            ri, rj = find(i), find(j)
-            if ri != rj:
-                parent[rj] = ri
+    clusters: dict[int, list[Box]] = {}
+    for i in range(n):
+        clusters.setdefault(find(i), []).append(regions[i])
 
-        for i in range(n):
-            for j in range(i + 1, n):
-                if _should_merge(boxes[i], boxes[j], h_gap, v_gap):
-                    union(i, j)
-
-        # Collect clusters
-        clusters: dict[int, list[Box]] = {}
-        for i in range(n):
-            clusters.setdefault(find(i), []).append(boxes[i])
-
-        for cluster_boxes in clusters.values():
-            merged.append((color, *_union_box(cluster_boxes)))
-
-    return merged
+    return [_union_box(boxes) for boxes in clusters.values()]

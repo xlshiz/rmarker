@@ -40,11 +40,6 @@ def process(
         help="TOML 配置文件路径（可选）。",
         exists=True,
     ),
-    colors: Optional[list[str]] = typer.Option(
-        None,
-        "--colors",
-        help="仅检测指定颜色的标注，如: --colors yellow pink",
-    ),
     no_deskew: bool = typer.Option(
         False,
         "--no-deskew",
@@ -70,23 +65,18 @@ def process(
 
     示例：
         rmarker process page1.jpg page2.jpg -o notes.md
-        rmarker process *.jpg --colors yellow pink --preview
+        rmarker process *.jpg --preview
         rmarker process scan.jpg -c my_config.toml
     """
-    # Load configuration (with built-in defaults if no file provided)
     app_config = load_config(config)
 
-    # Apply CLI overrides
     overrides: dict = {}
-    if colors:
-        overrides["colors"] = colors
     if no_deskew:
         overrides["deskew"] = False
     if no_orient:
         overrides["auto_orient"] = False
     app_config = apply_cli_overrides(app_config, overrides)
 
-    # Set up preview directory
     preview_path: Path | None = None
     if preview:
         preview_path = preview_dir or Path("./previews")

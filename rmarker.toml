@@ -6,32 +6,20 @@ clahe_clip_limit = 2.0
 clahe_tile_grid = [8, 8]
 
 [colors.yellow]
-label = "黄色标注"
 hsv_lower = [22, 50, 100]
 hsv_upper = [38, 255, 255]
-markdown_style = "bold"
-priority = 1
 
 [colors.pink]
-label = "粉色标注"
 hsv_lower = [150, 30, 100]
 hsv_upper = [175, 255, 255]
-markdown_style = "italic"
-priority = 2
 
 [colors.green]
-label = "绿色标注（荧光黄绿）"
 hsv_lower = [35, 30, 80]
 hsv_upper = [85, 255, 255]
-markdown_style = "code"
-priority = 3
 
 [colors.blue]
-label = "蓝色标注"
 hsv_lower = [100, 40, 80]
 hsv_upper = [130, 255, 255]
-markdown_style = "quote"
-priority = 4
 
 [detection]
 merge_horizontal_gap = 10
